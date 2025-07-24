@@ -35,6 +35,9 @@ pipeline {
       steps {
         container('jenkins-agent') {
           sh '''
+            echo "[DEBUG] Docker binary: $(which docker)"
+            echo "[DEBUG] Docker version: $(docker --version)"
+            echo "[DEBUG] Docker socket permissions: $(ls -l /var/run/docker.sock || true)"
             echo "Waiting for Docker daemon to be ready..."
             until docker info > /dev/null 2>&1; do
               sleep 1
