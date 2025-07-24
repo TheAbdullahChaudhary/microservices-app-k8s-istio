@@ -1,6 +1,19 @@
 {
-  "name": "frontend",
+  "name": "ecommerce-frontend",
   "version": "1.0.0",
+  "description": "Simple e-commerce frontend for microservices app",
   "main": "app.js",
-  "dependencies": {}
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "body-parser": "^1.20.2",
+    "cookie-parser": "^1.4.6",
+    "node-fetch": "^2.6.7"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
+  }
 } 

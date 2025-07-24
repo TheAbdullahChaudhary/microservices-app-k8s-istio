@@ -114,7 +114,6 @@ pipeline {
               cat $KUBECONFIG > ~/.kube/config
               chmod 600 ~/.kube/config
 
-
               # Apply the namespace first
               kubectl apply -f k8s/microservice-app-namespace.yaml
 
@@ -122,10 +121,10 @@ pipeline {
               kubectl apply -f k8s/
 
               # Rollout restarts to ensure new images are pulled
-              kubectl rollout restart deployment/frontend-deployment -n microservice-app
-              kubectl rollout restart deployment/auth-deployment -n microservice-app
-              kubectl rollout restart deployment/catalog-deployment -n microservice-app
-              kubectl rollout restart deployment/orders-deployment -n microservice-app
+              kubectl rollout restart deployment/frontend -n microservice-app
+              kubectl rollout restart deployment/auth-service -n microservice-app
+              kubectl rollout restart deployment/catalog-service -n microservice-app
+              kubectl rollout restart deployment/orders-service -n microservice-app
             '''
           }
         }
