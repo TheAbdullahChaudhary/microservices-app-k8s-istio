@@ -66,9 +66,9 @@ pipeline {
     stage('Build & Push Auth Service') {
       steps {
         container('jenkins-agent') {
-          dir('services/auth-service') {
+          dir('.') {
             sh '''
-              DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_AUTH:latest .
+              DOCKER_BUILDKIT=1 docker build -f services/auth-service/Dockerfile -t $ECR_REPO_AUTH:latest .
               docker tag $ECR_REPO_AUTH:latest $ECR_REGISTRY/$ECR_REPO_AUTH:latest
               docker push $ECR_REGISTRY/$ECR_REPO_AUTH:latest
             '''
@@ -80,9 +80,9 @@ pipeline {
     stage('Build & Push Catalog Service') {
       steps {
         container('jenkins-agent') {
-          dir('services/catalog-service') {
+          dir('.') {
             sh '''
-              DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_CATALOG:latest .
+              DOCKER_BUILDKIT=1 docker build -f services/catalog-service/Dockerfile -t $ECR_REPO_CATALOG:latest .
               docker tag $ECR_REPO_CATALOG:latest $ECR_REGISTRY/$ECR_REPO_CATALOG:latest
               docker push $ECR_REGISTRY/$ECR_REPO_CATALOG:latest
             '''
@@ -94,9 +94,9 @@ pipeline {
     stage('Build & Push Orders Service') {
       steps {
         container('jenkins-agent') {
-          dir('services/orders-service') {
+          dir('.') {
             sh '''
-              DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_ORDERS:latest .
+              DOCKER_BUILDKIT=1 docker build -f services/orders-service/Dockerfile -t $ECR_REPO_ORDERS:latest .
               docker tag $ECR_REPO_ORDERS:latest $ECR_REGISTRY/$ECR_REPO_ORDERS:latest
               docker push $ECR_REGISTRY/$ECR_REPO_ORDERS:latest
             '''
@@ -114,9 +114,8 @@ pipeline {
               cat $KUBECONFIG > ~/.kube/config
               chmod 600 ~/.kube/config
 
-              # Apply the namespace first and wait for it to be ready
+              # Apply the namespace first
               kubectl apply -f k8s/microservice-app-namespace.yaml
-              kubectl wait --for=condition=Active --timeout=30s namespace/microservice-app
 
               # Now apply the rest of the manifests
               kubectl apply -f k8s/
