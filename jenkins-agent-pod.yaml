@@ -17,7 +17,7 @@ spec:
       tty: true
       volumeMounts:
         - name: docker-sock
-          mountPath: /var/run/docker.sock
+          mountPath: /var/run
         - name: workspace-volume
           mountPath: /home/jenkins/agent
     - name: dind
@@ -29,14 +29,74 @@ spec:
           value: ""
       volumeMounts:
         - name: docker-sock
-          mountPath: /var/run/docker.sock
+          mountPath: /var/run
+        - name: workspace-volume
+          mountPath: /home/jenkins/agent
   volumes:
     - name: docker-sock
       emptyDir: {}
     - name: workspace-volume
       persistentVolumeClaim:
         claimName: jenkins-agent-workspace-pvc
-  restartPolicy: Never
+  restartPolicy: Never 
+
+
+
+
+
+
+
+
+
+# apiVersion: v1
+# kind: Pod
+# spec:
+#   tolerations:
+#     - key: "dedicated"
+#       operator: "Equal"
+#       value: "jenkins"
+#       effect: "NoSchedule"
+#     - key: "jenkinsType"
+#       operator: "Equal"
+#       value: "agent"
+#       effect: "NoSchedule"
+#   containers:
+#     - name: jenkins-agent
+#       image: theabdullahchaudhary/jenkins-agent-with-tools:latest
+#       command: ["cat"]
+#       tty: true
+#       volumeMounts:
+#         - name: docker-sock
+#           mountPath: /var/run/docker.sock
+#         - name: workspace-volume
+#           mountPath: /home/jenkins/agent
+#     - name: dind
+#       image: docker:dind
+#       securityContext:
+#         privileged: true
+#       env:
+#         - name: DOCKER_TLS_CERTDIR
+#           value: ""
+#       volumeMounts:
+#         - name: docker-sock
+#           mountPath: /var/run/docker.sock
+#   volumes:
+#     - name: docker-sock
+#       emptyDir: {}
+#     - name: workspace-volume
+#       persistentVolumeClaim:
+#         claimName: jenkins-agent-workspace-pvc
+#   restartPolicy: Never
+
+
+
+
+
+
+
+
+
+
 
 # apiVersion: v1
 # kind: Pod
