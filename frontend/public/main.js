@@ -3,6 +3,11 @@ const navUser = document.getElementById('nav-user');
 const navLogout = document.getElementById('nav-logout');
 const navLogin = document.getElementById('nav-login');
 const navRegister = document.getElementById('nav-register');
+const navHome = document.getElementById('nav-home');
+const navCatalog = document.getElementById('nav-catalog');
+const navCart = document.getElementById('nav-cart');
+const navOrders = document.getElementById('nav-orders');
+const logoLink = document.getElementById('logo-link');
 let cart = [];
 let token = localStorage.getItem('jwt') || '';
 let username = localStorage.getItem('username') || '';
@@ -68,15 +73,18 @@ function clearToken() {
   updateNav();
 }
 
-function updateNav() {
+function updateNav(active) {
   navUser.textContent = username ? `Logged in as ${username}` : '';
   navLogout.classList.toggle('hidden', !username);
   navLogin.classList.toggle('hidden', !!username);
   navRegister.classList.toggle('hidden', !!username);
+  [navHome, navCatalog, navCart, navOrders].forEach(link => link.classList.remove('active'));
+  if (active) active.classList.add('active');
 }
 
-function show(view) {
+function show(view, navLink) {
   root.innerHTML = '';
+  if (navLink) updateNav(navLink);
   view();
 }
 
@@ -84,17 +92,58 @@ function showLoading() {
   root.innerHTML = '<div style="text-align:center;padding:2em;"><div class="loader"></div></div>';
 }
 
-// Views
+function homeView() {
+  root.innerHTML = `
+    <section id="home-hero">
+      <h1>Welcome to <span style="color:#ffb300;">ShopEase</span></h1>
+      <p>Your one-stop shop for the best products, fast delivery, and unbeatable prices.<br>Experience shopping like never before!</p>
+      <button class="btn" id="hero-catalog-btn">Shop Now</button>
+    </section>
+    <h2 style="margin-top:2em;">Featured Products</h2>
+    <div id="products"></div>
+  `;
+  const productsDiv = document.getElementById('products');
+  DEMO_PRODUCTS.slice(0, 3).forEach(product => {
+    const div = document.createElement('div');
+    div.className = 'product';
+    div.innerHTML = `
+      <img src="${product.image}" alt="${product.name}">
+      <div class="name">${product.name}</div>
+      <div class="desc">${product.description}</div>
+      <div class="price">$${product.price.toFixed(2)}</div>
+      <button>Add to Cart</button>
+    `;
+    div.querySelector('button').onclick = () => {
+      cart.push(product);
+      div.querySelector('button').textContent = 'Added!';
+      div.querySelector('button').disabled = true;
+      setTimeout(() => {
+        div.querySelector('button').textContent = 'Add to Cart';
+        div.querySelector('button').disabled = false;
+      }, 1000);
+    };
+    productsDiv.appendChild(div);
+  });
+  document.getElementById('hero-catalog-btn').onclick = () => show(catalogView, navCatalog);
+}
+
 function loginView() {
   root.innerHTML = `
     <form id="login-form">
-      <h2>Login</h2>
+      <h2>Login to ShopEase</h2>
       <input name="username" placeholder="Username" required autocomplete="username"><br>
-      <input name="password" type="password" placeholder="Password" required autocomplete="current-password"><br>
+      <div style="position:relative;">
+        <input name="password" type="password" placeholder="Password" required autocomplete="current-password" id="login-password">
+        <span id="toggle-login-pw" style="position:absolute;right:10px;top:10px;cursor:pointer;color:#f85606;font-size:1.1em;">👁️</span>
+      </div>
       <button type="submit">Login</button>
       <div id="login-error" class="error"></div>
     </form>
   `;
+  document.getElementById('toggle-login-pw').onclick = () => {
+    const pw = document.getElementById('login-password');
+    pw.type = pw.type === 'password' ? 'text' : 'password';
+  };
   document.getElementById('login-form').onsubmit = async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -108,13 +157,13 @@ function loginView() {
       if (res.ok) {
         const data = await res.json();
         setToken(data.access_token, form.username.value);
-        show(catalogView);
+        show(homeView, navHome);
       } else {
-        show(loginView);
-        document.getElementById('login-error').textContent = 'Login failed.';
+        show(loginView, navLogin);
+        document.getElementById('login-error').textContent = 'Login failed. Please check your credentials.';
       }
     } catch (err) {
-      show(loginView);
+      show(loginView, navLogin);
       document.getElementById('login-error').textContent = 'Network error.';
     }
   };
@@ -123,13 +172,20 @@ function loginView() {
 function registerView() {
   root.innerHTML = `
     <form id="register-form">
-      <h2>Register</h2>
+      <h2>Create your ShopEase Account</h2>
       <input name="username" placeholder="Username" required autocomplete="username"><br>
-      <input name="password" type="password" placeholder="Password" required autocomplete="new-password"><br>
+      <div style="position:relative;">
+        <input name="password" type="password" placeholder="Password" required autocomplete="new-password" id="register-password">
+        <span id="toggle-register-pw" style="position:absolute;right:10px;top:10px;cursor:pointer;color:#f85606;font-size:1.1em;">👁️</span>
+      </div>
       <button type="submit">Register</button>
       <div id="register-error" class="error"></div>
     </form>
   `;
+  document.getElementById('toggle-register-pw').onclick = () => {
+    const pw = document.getElementById('register-password');
+    pw.type = pw.type === 'password' ? 'text' : 'password';
+  };
   document.getElementById('register-form').onsubmit = async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -141,17 +197,17 @@ function registerView() {
         body: JSON.stringify({ username: form.username.value, password: form.password.value })
       });
       if (res.ok) {
-        show(loginView);
+        show(loginView, navLogin);
         setTimeout(() => {
           document.getElementById('login-error').textContent = 'Registration successful! Please login.';
           document.getElementById('login-error').className = 'success';
         }, 100);
       } else {
-        show(registerView);
-        document.getElementById('register-error').textContent = 'Registration failed.';
+        show(registerView, navRegister);
+        document.getElementById('register-error').textContent = 'Registration failed. Try a different username.';
       }
     } catch (err) {
-      show(registerView);
+      show(registerView, navRegister);
       document.getElementById('register-error').textContent = 'Network error.';
     }
   };
@@ -217,7 +273,7 @@ function cartView() {
     `;
     div.querySelector('.btn-remove').onclick = () => {
       cart.splice(idx, 1);
-      show(cartView);
+      show(cartView, navCart);
     };
     cartItems.appendChild(div);
   });
@@ -239,13 +295,13 @@ function cartView() {
       });
       if (res.ok) {
         cart = [];
-        show(ordersView);
+        show(ordersView, navOrders);
       } else {
-        show(cartView);
+        show(cartView, navCart);
         cartItems.innerHTML += '<div class="error">Order failed.</div>';
       }
     } catch {
-      show(cartView);
+      show(cartView, navCart);
       cartItems.innerHTML += '<div class="error">Network error.</div>';
     }
   };
@@ -283,22 +339,24 @@ async function ordersView() {
 
 // Navigation
 function setupNav() {
-  document.getElementById('nav-login').onclick = () => show(loginView);
-  document.getElementById('nav-register').onclick = () => show(registerView);
-  document.getElementById('nav-catalog').onclick = () => show(catalogView);
-  document.getElementById('nav-cart').onclick = () => show(cartView);
-  document.getElementById('nav-orders').onclick = () => show(ordersView);
+  navHome.onclick = () => show(homeView, navHome);
+  navCatalog.onclick = () => show(catalogView, navCatalog);
+  navCart.onclick = () => show(cartView, navCart);
+  navOrders.onclick = () => show(ordersView, navOrders);
+  navLogin.onclick = () => show(loginView, navLogin);
+  navRegister.onclick = () => show(registerView, navRegister);
   navLogout.onclick = () => {
     clearToken();
-    show(loginView);
+    show(homeView, navHome);
   };
+  if (logoLink) logoLink.onclick = (e) => { e.preventDefault(); show(homeView, navHome); };
 }
 
 // Loader CSS
 const style = document.createElement('style');
-style.innerHTML = `.loader {border: 6px solid #f3f3f3;border-top: 6px solid #2563eb;border-radius: 50%;width: 40px;height: 40px;animation: spin 1s linear infinite;margin: 2em auto;}@keyframes spin {0% { transform: rotate(0deg);}100% { transform: rotate(360deg);}}`;
+style.innerHTML = `.loader {border: 6px solid #f3f3f3;border-top: 6px solid #f85606;border-radius: 50%;width: 40px;height: 40px;animation: spin 1s linear infinite;margin: 2em auto;}@keyframes spin {0% { transform: rotate(0deg);}100% { transform: rotate(360deg);}}`;
 document.head.appendChild(style);
 
 setupNav();
-updateNav();
-show(catalogView); 
+updateNav(navHome);
+show(homeView, navHome); 
