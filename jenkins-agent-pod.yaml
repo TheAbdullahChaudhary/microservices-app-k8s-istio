@@ -23,18 +23,55 @@ spec:
           value: "http://jenkins:8080/"
         - name: JENKINS_AGENT_NAME
           value: "k8s-agent"
-        # Add JENKINS_SECRET if required by your Jenkins setup
       volumeMounts:
         - name: workspace-volume
           mountPath: /home/jenkins/agent
-        - name: docker-socket
-          mountPath: /var/run/docker.sock  # This allows the agent to communicate with the host's Docker daemon
   volumes:
     - name: workspace-volume
       persistentVolumeClaim:
         claimName: jenkins-agent-workspace-pvc
-    - name: docker-socket
-      hostPath:
-        path: /var/run/docker.sock
-        type: Socket
   restartPolicy: Never 
+
+
+  
+
+# apiVersion: v1
+# kind: Pod
+# metadata:
+#   name: jenkins-agent
+#   namespace: micro-jenkins-agent
+#   labels:
+#     jenkins: agent
+# spec:
+#   tolerations:
+#     - key: "dedicated"
+#       operator: "Equal"
+#       value: "jenkins"
+#       effect: "NoSchedule"
+#     - key: "jenkinsType"
+#       operator: "Equal"
+#       value: "agent"
+#       effect: "NoSchedule"
+#   containers:
+#     - name: jenkins-agent
+#       image: theabdullahchaudhary/jenkins-agent-with-tools:latest
+#       env:
+#         - name: JENKINS_URL
+#           value: "http://jenkins:8080/"
+#         - name: JENKINS_AGENT_NAME
+#           value: "k8s-agent"
+#         # Add JENKINS_SECRET if required by your Jenkins setup
+#       volumeMounts:
+#         - name: workspace-volume
+#           mountPath: /home/jenkins/agent
+#         - name: docker-socket
+#           mountPath: /var/run/docker.sock  # This allows the agent to communicate with the host's Docker daemon
+#   volumes:
+#     - name: workspace-volume
+#       persistentVolumeClaim:
+#         claimName: jenkins-agent-workspace-pvc
+#     - name: docker-socket
+#       hostPath:
+#         path: /var/run/docker.sock
+#         type: Socket
+#   restartPolicy: Never 
