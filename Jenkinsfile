@@ -1,7 +1,7 @@
 pipeline {
   agent {
     kubernetes {
-      yamlFile 'jenkins-agent-pod.yaml'
+      yamlFile 'app/jenkins-agent-pod.yaml'
     }
   }
 
@@ -41,7 +41,7 @@ pipeline {
 
     stage('Build & Push Frontend') {
       steps {
-        dir('frontend') {
+        dir('app/frontend') {
           sh '''
             DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_FRONTEND:latest .
             docker tag $ECR_REPO_FRONTEND:latest $ECR_REGISTRY/$ECR_REPO_FRONTEND:latest
@@ -53,7 +53,7 @@ pipeline {
 
     stage('Build & Push Auth Service') {
       steps {
-        dir('services/auth-service') {
+        dir('app/services/auth-service') {
           sh '''
             DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_AUTH:latest .
             docker tag $ECR_REPO_AUTH:latest $ECR_REGISTRY/$ECR_REPO_AUTH:latest
@@ -65,7 +65,7 @@ pipeline {
 
     stage('Build & Push Catalog Service') {
       steps {
-        dir('services/catalog-service') {
+        dir('app/services/catalog-service') {
           sh '''
             DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_CATALOG:latest .
             docker tag $ECR_REPO_CATALOG:latest $ECR_REGISTRY/$ECR_REPO_CATALOG:latest
@@ -77,7 +77,7 @@ pipeline {
 
     stage('Build & Push Orders Service') {
       steps {
-        dir('services/orders-service') {
+        dir('app/services/orders-service') {
           sh '''
             DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_ORDERS:latest .
             docker tag $ECR_REPO_ORDERS:latest $ECR_REGISTRY/$ECR_REPO_ORDERS:latest
@@ -99,16 +99,16 @@ pipeline {
             kubectl apply -f k8s/
 
             # Rollout restarts to ensure new images are pulled
-            kubectl rollout restart deployment/frontend-deployment -n app
-            kubectl rollout restart deployment/auth-deployment -n app
-            kubectl rollout restart deployment/catalog-deployment -n app
-            kubectl rollout restart deployment/orders-deployment -n app
+            kubectl rollout restart deployment/frontend-deployment -n microservice-app
+            kubectl rollout restart deployment/auth-deployment -n microservice-app
+            kubectl rollout restart deployment/catalog-deployment -n microservice-app
+            kubectl rollout restart deployment/orders-deployment -n microservice-app
 
             # Wait for all rollouts to complete
-            kubectl rollout status deployment/frontend-deployment -n app --timeout=300s
-            kubectl rollout status deployment/auth-deployment -n app --timeout=300s
-            kubectl rollout status deployment/catalog-deployment -n app --timeout=300s
-            kubectl rollout status deployment/orders-deployment -n app --timeout=300s
+            kubectl rollout status deployment/frontend-deployment -n microservice-app --timeout=300s
+            kubectl rollout status deployment/auth-deployment -n microservice-app --timeout=300s
+            kubectl rollout status deployment/catalog-deployment -n microservice-app --timeout=300s
+            kubectl rollout status deployment/orders-deployment -n microservice-app --timeout=300s
           '''
         }
       }
