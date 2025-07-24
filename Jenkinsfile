@@ -1,7 +1,7 @@
 pipeline {
   agent {
     kubernetes {
-      yamlFile 'app/jenkins-agent-pod.yaml'
+      yamlFile 'jenkins-agent-pod.yaml'
     }
   }
 
@@ -33,83 +33,97 @@ pipeline {
 
     stage('ECR Login') {
       steps {
-        sh '''
-          aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
-        '''
+        container('jenkins-agent') {
+          sh '''
+            echo "[DEBUG] Docker binary: $(which docker)"
+            echo "[DEBUG] Docker version: $(docker --version)"
+            echo "[DEBUG] Docker socket permissions: $(ls -l /var/run/docker.sock || true)"
+            echo "Waiting for Docker daemon to be ready..."
+            until docker info > /dev/null 2>&1; do
+              sleep 1
+            done
+            echo "Docker daemon is ready"
+            aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+          '''
+        }
       }
     }
 
     stage('Build & Push Frontend') {
       steps {
-        dir('app/frontend') {
-          sh '''
-            DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_FRONTEND:latest .
-            docker tag $ECR_REPO_FRONTEND:latest $ECR_REGISTRY/$ECR_REPO_FRONTEND:latest
-            docker push $ECR_REGISTRY/$ECR_REPO_FRONTEND:latest
-          '''
+        container('jenkins-agent') {
+          dir('frontend') {
+            sh '''
+              DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_FRONTEND:latest .
+              docker tag $ECR_REPO_FRONTEND:latest $ECR_REGISTRY/$ECR_REPO_FRONTEND:latest
+              docker push $ECR_REGISTRY/$ECR_REPO_FRONTEND:latest
+            '''
+          }
         }
       }
     }
 
     stage('Build & Push Auth Service') {
       steps {
-        dir('app/services/auth-service') {
-          sh '''
-            DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_AUTH:latest .
-            docker tag $ECR_REPO_AUTH:latest $ECR_REGISTRY/$ECR_REPO_AUTH:latest
-            docker push $ECR_REGISTRY/$ECR_REPO_AUTH:latest
-          '''
+        container('jenkins-agent') {
+          dir('services/auth-service') {
+            sh '''
+              DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_AUTH:latest .
+              docker tag $ECR_REPO_AUTH:latest $ECR_REGISTRY/$ECR_REPO_AUTH:latest
+              docker push $ECR_REGISTRY/$ECR_REPO_AUTH:latest
+            '''
+          }
         }
       }
     }
 
     stage('Build & Push Catalog Service') {
       steps {
-        dir('app/services/catalog-service') {
-          sh '''
-            DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_CATALOG:latest .
-            docker tag $ECR_REPO_CATALOG:latest $ECR_REGISTRY/$ECR_REPO_CATALOG:latest
-            docker push $ECR_REGISTRY/$ECR_REPO_CATALOG:latest
-          '''
+        container('jenkins-agent') {
+          dir('services/catalog-service') {
+            sh '''
+              DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_CATALOG:latest .
+              docker tag $ECR_REPO_CATALOG:latest $ECR_REGISTRY/$ECR_REPO_CATALOG:latest
+              docker push $ECR_REGISTRY/$ECR_REPO_CATALOG:latest
+            '''
+          }
         }
       }
     }
 
     stage('Build & Push Orders Service') {
       steps {
-        dir('app/services/orders-service') {
-          sh '''
-            DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_ORDERS:latest .
-            docker tag $ECR_REPO_ORDERS:latest $ECR_REGISTRY/$ECR_REPO_ORDERS:latest
-            docker push $ECR_REGISTRY/$ECR_REPO_ORDERS:latest
-          '''
+        container('jenkins-agent') {
+          dir('services/orders-service') {
+            sh '''
+              DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_ORDERS:latest .
+              docker tag $ECR_REPO_ORDERS:latest $ECR_REGISTRY/$ECR_REPO_ORDERS:latest
+              docker push $ECR_REGISTRY/$ECR_REPO_ORDERS:latest
+            '''
+          }
         }
       }
     }
 
     stage('Deploy to EKS') {
       steps {
-        withCredentials([file(credentialsId: env.KUBECONFIG_CREDENTIALS_ID, variable: 'KUBECONFIG')]) {
-          sh '''
-            mkdir -p ~/.kube
-            cat $KUBECONFIG > ~/.kube/config
-            chmod 600 ~/.kube/config
+        container('jenkins-agent') {
+          withCredentials([file(credentialsId: env.KUBECONFIG_CREDENTIALS_ID, variable: 'KUBECONFIG')]) {
+            sh '''
+              mkdir -p ~/.kube
+              cat $KUBECONFIG > ~/.kube/config
+              chmod 600 ~/.kube/config
 
-            # Apply all k8s manifests (now only from k8s/)
-            kubectl apply -f k8s/
+              # Apply all k8s manifests (now only from k8s/)
+              kubectl apply -f k8s/
 
-            # Rollout restarts to ensure new images are pulled
-            kubectl rollout restart deployment/frontend-deployment -n microservice-app
-            kubectl rollout restart deployment/auth-deployment -n microservice-app
-            kubectl rollout restart deployment/catalog-deployment -n microservice-app
-            kubectl rollout restart deployment/orders-deployment -n microservice-app
-
-            # Wait for all rollouts to complete
-            kubectl rollout status deployment/frontend-deployment -n microservice-app --timeout=300s
-            kubectl rollout status deployment/auth-deployment -n microservice-app --timeout=300s
-            kubectl rollout status deployment/catalog-deployment -n microservice-app --timeout=300s
-            kubectl rollout status deployment/orders-deployment -n microservice-app --timeout=300s
-          '''
+              # Rollout restarts to ensure new images are pulled
+              kubectl rollout restart deployment/frontend-deployment -n microservice-app
+              kubectl rollout restart deployment/auth-deployment -n microservice-app
+              kubectl rollout restart deployment/catalog-deployment -n microservice-app
+              kubectl rollout restart deployment/orders-deployment -n microservice-app
+            '''
+          }
         }
       }
     }
