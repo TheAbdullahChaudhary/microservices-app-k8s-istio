@@ -1,7 +1,7 @@
 pipeline {
   agent {
     kubernetes {
-      yamlFile 'app/jenkins-agent-pod.yaml'
+      yamlFile 'jenkins-agent-pod.yaml'
     }
   }
 
@@ -44,7 +44,7 @@ pipeline {
     stage('Build & Push Frontend') {
       steps {
         container('jenkins-agent') {
-          dir('app/frontend') {
+          dir('frontend') {
             sh '''
               DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_FRONTEND:latest .
               docker tag $ECR_REPO_FRONTEND:latest $ECR_REGISTRY/$ECR_REPO_FRONTEND:latest
@@ -58,7 +58,7 @@ pipeline {
     stage('Build & Push Auth Service') {
       steps {
         container('jenkins-agent') {
-          dir('app/services/auth-service') {
+          dir('services/auth-service') {
             sh '''
               DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_AUTH:latest .
               docker tag $ECR_REPO_AUTH:latest $ECR_REGISTRY/$ECR_REPO_AUTH:latest
@@ -72,7 +72,7 @@ pipeline {
     stage('Build & Push Catalog Service') {
       steps {
         container('jenkins-agent') {
-          dir('app/services/catalog-service') {
+          dir('services/catalog-service') {
             sh '''
               DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_CATALOG:latest .
               docker tag $ECR_REPO_CATALOG:latest $ECR_REGISTRY/$ECR_REPO_CATALOG:latest
@@ -86,7 +86,7 @@ pipeline {
     stage('Build & Push Orders Service') {
       steps {
         container('jenkins-agent') {
-          dir('app/services/orders-service') {
+          dir('services/orders-service') {
             sh '''
               DOCKER_BUILDKIT=1 docker build -t $ECR_REPO_ORDERS:latest .
               docker tag $ECR_REPO_ORDERS:latest $ECR_REGISTRY/$ECR_REPO_ORDERS:latest
