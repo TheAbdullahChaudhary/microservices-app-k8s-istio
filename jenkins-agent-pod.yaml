@@ -41,14 +41,11 @@ spec:
     - name: workspace-volume
       persistentVolumeClaim:
         claimName: jenkins-agent-workspace-pvc
-  restartPolicy: Never 
 
 
 
 
 
-
-  
 
 # apiVersion: v1
 # kind: Pod
