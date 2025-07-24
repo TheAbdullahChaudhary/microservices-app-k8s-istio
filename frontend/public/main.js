@@ -108,7 +108,7 @@ function homeView() {
     div.className = 'product';
     div.innerHTML = `
       <img src="${product.image}" alt="${product.name}">
-      <div class="name">${product.name}</div>
+      <div class="name"><a href="#product-${product.id}" class="product-link">${product.name}</a></div>
       <div class="desc">${product.description}</div>
       <div class="price">$${product.price.toFixed(2)}</div>
       <button>Add to Cart</button>
@@ -121,6 +121,10 @@ function homeView() {
         div.querySelector('button').textContent = 'Add to Cart';
         div.querySelector('button').disabled = false;
       }, 1000);
+    };
+    div.querySelector('.product-link').onclick = (e) => {
+      e.preventDefault();
+      window.location.hash = `#product-${product.id}`;
     };
     productsDiv.appendChild(div);
   });
@@ -238,7 +242,7 @@ async function catalogView() {
     div.className = 'product';
     div.innerHTML = `
       <img src="${product.image}" alt="${product.name}">
-      <div class="name">${product.name}</div>
+      <div class="name"><a href="#product-${product.id}" class="product-link">${product.name}</a></div>
       <div class="desc">${product.description}</div>
       <div class="price">$${product.price.toFixed(2)}</div>
       <button>Add to Cart</button>
@@ -252,7 +256,45 @@ async function catalogView() {
         div.querySelector('button').disabled = false;
       }, 1000);
     };
+    div.querySelector('.product-link').onclick = (e) => {
+      e.preventDefault();
+      window.location.hash = `#product-${product.id}`;
+    };
     productsDiv.appendChild(div);
+  });
+}
+
+function productDetailView(productId) {
+  showLoading();
+  fetchProducts().then(products => {
+    let product = products.find(p => String(p.id) === String(productId));
+    if (!product) product = DEMO_PRODUCTS.find(p => String(p.id) === String(productId));
+    if (!product) {
+      root.innerHTML = '<div class="error">Product not found.</div>';
+      return;
+    }
+    root.innerHTML = `
+      <div class="product" style="max-width:500px;margin:2em auto;">
+        <img src="${product.image}" alt="${product.name}" style="width:100%;max-width:350px;display:block;margin:0 auto 1em auto;">
+        <div class="name" style="font-size:1.5em;">${product.name}</div>
+        <div class="desc" style="margin-bottom:1em;">${product.description}</div>
+        <div class="price" style="font-size:1.2em;">$${product.price.toFixed(2)}</div>
+        <button id="add-to-cart-detail">Add to Cart</button>
+        <button id="back-to-catalog" style="margin-left:1em;background:#ffb300;color:#222;">Back to Catalog</button>
+      </div>
+    `;
+    document.getElementById('add-to-cart-detail').onclick = () => {
+      cart.push(product);
+      document.getElementById('add-to-cart-detail').textContent = 'Added!';
+      document.getElementById('add-to-cart-detail').disabled = true;
+      setTimeout(() => {
+        document.getElementById('add-to-cart-detail').textContent = 'Add to Cart';
+        document.getElementById('add-to-cart-detail').disabled = false;
+      }, 1000);
+    };
+    document.getElementById('back-to-catalog').onclick = () => {
+      window.location.hash = '#catalog';
+    };
   });
 }
 
@@ -339,17 +381,38 @@ async function ordersView() {
 
 // Navigation
 function setupNav() {
-  navHome.onclick = () => show(homeView, navHome);
-  navCatalog.onclick = () => show(catalogView, navCatalog);
-  navCart.onclick = () => show(cartView, navCart);
-  navOrders.onclick = () => show(ordersView, navOrders);
-  navLogin.onclick = () => show(loginView, navLogin);
-  navRegister.onclick = () => show(registerView, navRegister);
+  navHome.onclick = () => { window.location.hash = '#home'; };
+  navCatalog.onclick = () => { window.location.hash = '#catalog'; };
+  navCart.onclick = () => { window.location.hash = '#cart'; };
+  navOrders.onclick = () => { window.location.hash = '#orders'; };
+  navLogin.onclick = () => { window.location.hash = '#login'; };
+  navRegister.onclick = () => { window.location.hash = '#register'; };
   navLogout.onclick = () => {
     clearToken();
-    show(homeView, navHome);
+    window.location.hash = '#home';
   };
-  if (logoLink) logoLink.onclick = (e) => { e.preventDefault(); show(homeView, navHome); };
+  if (logoLink) logoLink.onclick = (e) => { e.preventDefault(); window.location.hash = '#home'; };
+}
+
+function handleHashChange() {
+  const hash = window.location.hash;
+  if (hash.startsWith('#product-')) {
+    const productId = hash.replace('#product-', '');
+    updateNav();
+    productDetailView(productId);
+  } else if (hash === '#catalog') {
+    show(catalogView, navCatalog);
+  } else if (hash === '#cart') {
+    show(cartView, navCart);
+  } else if (hash === '#orders') {
+    show(ordersView, navOrders);
+  } else if (hash === '#login') {
+    show(loginView, navLogin);
+  } else if (hash === '#register') {
+    show(registerView, navRegister);
+  } else {
+    show(homeView, navHome);
+  }
 }
 
 // Loader CSS
@@ -358,5 +421,6 @@ style.innerHTML = `.loader {border: 6px solid #f3f3f3;border-top: 6px solid #f85
 document.head.appendChild(style);
 
 setupNav();
+window.addEventListener('hashchange', handleHashChange);
 updateNav(navHome);
-show(homeView, navHome); 
+handleHashChange(); 
