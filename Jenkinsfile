@@ -35,14 +35,11 @@ pipeline {
       steps {
         container('jenkins-agent') {
           sh '''
-            for i in {1..30}; do
-              if docker info > /dev/null 2>&1; then
-                echo "Docker is ready"
-                break
-              fi
-              echo "Waiting for Docker to be ready..."
-              sleep 2
+            echo "Waiting for Docker daemon to be ready..."
+            until docker info > /dev/null 2>&1; do
+              sleep 1
             done
+            echo "Docker daemon is ready"
             aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
           '''
         }
