@@ -160,7 +160,8 @@ function loginView() {
       });
       if (res.ok) {
         const data = await res.json();
-        setToken(data.access_token, form.username.value);
+        // The backend returns a User object, not a JWT. Store a dummy token for session.
+        setToken('dummy-token', data.username);
         show(homeView, navHome);
       } else {
         show(loginView, navLogin);
@@ -195,7 +196,7 @@ function registerView() {
     const form = e.target;
     showLoading();
     try {
-      const res = await fetch('/api/auth/register', {
+      const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: form.username.value, password: form.password.value })
