@@ -114,6 +114,7 @@ pipeline {
               cat $KUBECONFIG > ~/.kube/config
               chmod 600 ~/.kube/config
 
+
               # Apply the namespace first
               kubectl apply -f k8s/microservice-app-namespace.yaml
 
