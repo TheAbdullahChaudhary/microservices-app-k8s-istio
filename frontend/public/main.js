@@ -86,6 +86,7 @@ function show(view, navLink) {
   root.innerHTML = '';
   if (navLink) updateNav(navLink);
   view();
+  setupNav(); // Re-attach nav handlers after rendering
 }
 
 function showLoading() {
@@ -382,16 +383,26 @@ async function ordersView() {
 
 // Navigation
 function setupNav() {
-  navHome.onclick = () => { window.location.hash = '#home'; };
-  navCatalog.onclick = () => { window.location.hash = '#catalog'; };
-  navCart.onclick = () => { window.location.hash = '#cart'; };
-  navOrders.onclick = () => { window.location.hash = '#orders'; };
-  navLogin.onclick = () => { window.location.hash = '#login'; };
-  navRegister.onclick = () => { window.location.hash = '#register'; };
-  navLogout.onclick = () => {
-    clearToken();
-    window.location.hash = '#home';
-  };
+  // Use event delegation for nav menu
+  const nav = document.querySelector('nav');
+  if (nav) {
+    nav.onclick = (e) => {
+      if (e.target && e.target.tagName === 'A') {
+        const id = e.target.id;
+        if (id === 'nav-home') window.location.hash = '#home';
+        else if (id === 'nav-catalog') window.location.hash = '#catalog';
+        else if (id === 'nav-cart') window.location.hash = '#cart';
+        else if (id === 'nav-orders') window.location.hash = '#orders';
+        else if (id === 'nav-login') window.location.hash = '#login';
+        else if (id === 'nav-register') window.location.hash = '#register';
+        else if (id === 'nav-logout') {
+          clearToken();
+          window.location.hash = '#home';
+        }
+        e.preventDefault();
+      }
+    };
+  }
   if (logoLink) logoLink.onclick = (e) => { e.preventDefault(); window.location.hash = '#home'; };
 }
 
@@ -401,6 +412,7 @@ function handleHashChange() {
     const productId = hash.replace('#product-', '');
     updateNav();
     productDetailView(productId);
+    setupNav();
   } else if (hash === '#catalog') {
     show(catalogView, navCatalog);
   } else if (hash === '#cart') {
