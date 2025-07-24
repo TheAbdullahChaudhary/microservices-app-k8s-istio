@@ -16,15 +16,27 @@ spec:
       command: ["cat"]
       tty: true
       volumeMounts:
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
         - name: workspace-volume
           mountPath: /home/jenkins/agent
+    - name: dind
+      image: docker:dind
+      securityContext:
+        privileged: true
+      env:
+        - name: DOCKER_TLS_CERTDIR
+          value: ""
+      volumeMounts:
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
   volumes:
+    - name: docker-sock
+      emptyDir: {}
     - name: workspace-volume
       persistentVolumeClaim:
         claimName: jenkins-agent-workspace-pvc
-  restartPolicy: Never 
-
-  
+  restartPolicy: Never
 
 # apiVersion: v1
 # kind: Pod
