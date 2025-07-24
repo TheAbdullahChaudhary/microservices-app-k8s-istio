@@ -114,7 +114,11 @@ pipeline {
               cat $KUBECONFIG > ~/.kube/config
               chmod 600 ~/.kube/config
 
-              # Apply all k8s manifests (now only from k8s/)
+              # Apply the namespace first and wait for it to be ready
+              kubectl apply -f k8s/microservice-app-namespace.yaml
+              kubectl wait --for=condition=Active --timeout=30s namespace/microservice-app
+
+              # Now apply the rest of the manifests
               kubectl apply -f k8s/
 
               # Rollout restarts to ensure new images are pulled
@@ -127,22 +131,26 @@ pipeline {
         }
       }
     }
-
-    // Add status check and Slack notification stages as needed
   }
 
   post {
     always {
-      sh '''
-        docker rmi $ECR_REGISTRY/$ECR_REPO_FRONTEND:latest || true
-        docker rmi $ECR_REGISTRY/$ECR_REPO_AUTH:latest || true
-        docker rmi $ECR_REGISTRY/$ECR_REPO_CATALOG:latest || true
-        docker rmi $ECR_REGISTRY/$ECR_REPO_ORDERS:latest || true
-        docker rmi $ECR_REPO_FRONTEND:latest || true
-        docker rmi $ECR_REPO_AUTH:latest || true
-        docker rmi $ECR_REPO_CATALOG:latest || true
-        docker rmi $ECR_REPO_ORDERS:latest || true
-      '''
+      container('jenkins-agent') {
+        sh '''
+          if docker info > /dev/null 2>&1; then
+            docker rmi $ECR_REGISTRY/$ECR_REPO_FRONTEND:latest || true
+            docker rmi $ECR_REGISTRY/$ECR_REPO_AUTH:latest || true
+            docker rmi $ECR_REGISTRY/$ECR_REPO_CATALOG:latest || true
+            docker rmi $ECR_REGISTRY/$ECR_REPO_ORDERS:latest || true
+            docker rmi $ECR_REPO_FRONTEND:latest || true
+            docker rmi $ECR_REPO_AUTH:latest || true
+            docker rmi $ECR_REPO_CATALOG:latest || true
+            docker rmi $ECR_REPO_ORDERS:latest || true
+          else
+            echo "Docker is not available, skipping image cleanup."
+          fi
+        '''
+      }
     }
     // Add Slack notification as in your previous pipeline if desired
   }
