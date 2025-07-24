@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: auth-service
-          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/auth-service:latest
+          image: 932757390465.dkr.ecr.us-east-1.amazonaws.com/auth-service:latest
           ports:
             - containerPort: 5000
 ---
