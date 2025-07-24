@@ -3,28 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>E-Commerce App</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f7f7f7; }
-    nav { background: #333; color: #fff; padding: 1em; }
-    nav a { color: #fff; margin-right: 1em; text-decoration: none; }
-    #root { padding: 2em; }
-    .hidden { display: none; }
-    .product { border: 1px solid #ccc; background: #fff; margin: 1em 0; padding: 1em; border-radius: 4px; }
-    .cart-item { border-bottom: 1px solid #eee; padding: 0.5em 0; }
-    button { padding: 0.5em 1em; margin-top: 0.5em; }
-  </style>
+  <title>ShopEase - Modern E-Commerce</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <nav>
-    <a href="#" id="nav-login">Login</a>
-    <a href="#" id="nav-register">Register</a>
-    <a href="#" id="nav-catalog">Catalog</a>
-    <a href="#" id="nav-cart">Cart</a>
-    <a href="#" id="nav-orders">Orders</a>
-    <span id="nav-user"></span>
-  </nav>
-  <div id="root"></div>
+  <header>
+    <div class="container nav-container">
+      <div class="logo">
+        <img src="https://img.icons8.com/color/48/000000/shopping-cart.png" alt="ShopEase Logo"/>
+        <span>ShopEase</span>
+      </div>
+      <nav>
+        <a href="#" id="nav-catalog">Catalog</a>
+        <a href="#" id="nav-cart">Cart</a>
+        <a href="#" id="nav-orders">Orders</a>
+        <a href="#" id="nav-login">Login</a>
+        <a href="#" id="nav-register">Register</a>
+        <span id="nav-user"></span>
+        <a href="#" id="nav-logout" class="hidden">Logout</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div id="root" class="container"></div>
+  </main>
+  <footer>
+    <div class="container">
+      <p>&copy; 2024 ShopEase. All rights reserved.</p>
+    </div>
+  </footer>
   <script src="main.js"></script>
 </body>
 </html> 

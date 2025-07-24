@@ -1,8 +1,56 @@
 const root = document.getElementById('root');
 const navUser = document.getElementById('nav-user');
+const navLogout = document.getElementById('nav-logout');
+const navLogin = document.getElementById('nav-login');
+const navRegister = document.getElementById('nav-register');
 let cart = [];
 let token = localStorage.getItem('jwt') || '';
 let username = localStorage.getItem('username') || '';
+
+const DEMO_PRODUCTS = [
+  {
+    id: 1,
+    name: 'Wireless Headphones',
+    description: 'High-quality wireless headphones with noise cancellation.',
+    price: 99.99,
+    image: 'https://images.unsplash.com/photo-1511367461989-f85a21fda167?auto=format&fit=crop&w=400&q=80'
+  },
+  {
+    id: 2,
+    name: 'Smart Watch',
+    description: 'Track your fitness and notifications with this stylish smart watch.',
+    price: 149.99,
+    image: 'https://images.unsplash.com/photo-1516574187841-cb9cc2ca948b?auto=format&fit=crop&w=400&q=80'
+  },
+  {
+    id: 3,
+    name: 'DSLR Camera',
+    description: 'Capture stunning photos with this professional DSLR camera.',
+    price: 599.99,
+    image: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=400&q=80'
+  },
+  {
+    id: 4,
+    name: 'Sneakers',
+    description: 'Comfortable and stylish sneakers for everyday wear.',
+    price: 79.99,
+    image: 'https://images.unsplash.com/photo-1517263904808-5dc0d6a3b4e6?auto=format&fit=crop&w=400&q=80'
+  },
+  {
+    id: 5,
+    name: 'Backpack',
+    description: 'Durable backpack perfect for travel and daily use.',
+    price: 49.99,
+    image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80'
+  },
+  {
+    id: 6,
+    name: 'Coffee Maker',
+    description: 'Brew the perfect cup every time with this modern coffee maker.',
+    price: 39.99,
+    image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80'
+  }
+];
 
 function setToken(t, user) {
   token = t;
@@ -12,8 +60,19 @@ function setToken(t, user) {
   updateNav();
 }
 
+function clearToken() {
+  token = '';
+  username = '';
+  localStorage.removeItem('jwt');
+  localStorage.removeItem('username');
+  updateNav();
+}
+
 function updateNav() {
   navUser.textContent = username ? `Logged in as ${username}` : '';
+  navLogout.classList.toggle('hidden', !username);
+  navLogin.classList.toggle('hidden', !!username);
+  navRegister.classList.toggle('hidden', !!username);
 }
 
 function show(view) {
@@ -21,142 +80,205 @@ function show(view) {
   view();
 }
 
+function showLoading() {
+  root.innerHTML = '<div style="text-align:center;padding:2em;"><div class="loader"></div></div>';
+}
+
 // Views
 function loginView() {
   root.innerHTML = `
-    <h2>Login</h2>
     <form id="login-form">
-      <input name="username" placeholder="Username" required><br>
-      <input name="password" type="password" placeholder="Password" required><br>
+      <h2>Login</h2>
+      <input name="username" placeholder="Username" required autocomplete="username"><br>
+      <input name="password" type="password" placeholder="Password" required autocomplete="current-password"><br>
       <button type="submit">Login</button>
+      <div id="login-error" class="error"></div>
     </form>
-    <div id="login-error" style="color:red;"></div>
   `;
   document.getElementById('login-form').onsubmit = async (e) => {
     e.preventDefault();
     const form = e.target;
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: form.username.value, password: form.password.value })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setToken(data.access_token, form.username.value);
-      show(catalogView);
-    } else {
-      document.getElementById('login-error').textContent = 'Login failed.';
+    showLoading();
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: form.username.value, password: form.password.value })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setToken(data.access_token, form.username.value);
+        show(catalogView);
+      } else {
+        show(loginView);
+        document.getElementById('login-error').textContent = 'Login failed.';
+      }
+    } catch (err) {
+      show(loginView);
+      document.getElementById('login-error').textContent = 'Network error.';
     }
   };
 }
 
 function registerView() {
   root.innerHTML = `
-    <h2>Register</h2>
     <form id="register-form">
-      <input name="username" placeholder="Username" required><br>
-      <input name="password" type="password" placeholder="Password" required><br>
+      <h2>Register</h2>
+      <input name="username" placeholder="Username" required autocomplete="username"><br>
+      <input name="password" type="password" placeholder="Password" required autocomplete="new-password"><br>
       <button type="submit">Register</button>
+      <div id="register-error" class="error"></div>
     </form>
-    <div id="register-error" style="color:red;"></div>
   `;
   document.getElementById('register-form').onsubmit = async (e) => {
     e.preventDefault();
     const form = e.target;
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: form.username.value, password: form.password.value })
-    });
-    if (res.ok) {
-      show(loginView);
-    } else {
-      document.getElementById('register-error').textContent = 'Registration failed.';
+    showLoading();
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: form.username.value, password: form.password.value })
+      });
+      if (res.ok) {
+        show(loginView);
+        setTimeout(() => {
+          document.getElementById('login-error').textContent = 'Registration successful! Please login.';
+          document.getElementById('login-error').className = 'success';
+        }, 100);
+      } else {
+        show(registerView);
+        document.getElementById('register-error').textContent = 'Registration failed.';
+      }
+    } catch (err) {
+      show(registerView);
+      document.getElementById('register-error').textContent = 'Network error.';
     }
   };
 }
 
-function catalogView() {
+async function fetchProducts() {
+  try {
+    const res = await fetch('/api/catalog/products');
+    if (!res.ok) throw new Error('API error');
+    const products = await res.json();
+    if (!Array.isArray(products) || products.length === 0) throw new Error('No products');
+    return products.map((p, i) => ({
+      ...p,
+      image: DEMO_PRODUCTS[i % DEMO_PRODUCTS.length].image // fallback to demo images
+    }));
+  } catch {
+    return DEMO_PRODUCTS;
+  }
+}
+
+async function catalogView() {
+  showLoading();
+  const products = await fetchProducts();
   root.innerHTML = '<h2>Product Catalog</h2><div id="products"></div>';
-  fetch('/api/catalog/products')
-    .then(res => res.json())
-    .then(products => {
-      const productsDiv = document.getElementById('products');
-      products.forEach(product => {
-        const div = document.createElement('div');
-        div.className = 'product';
-        div.innerHTML = `
-          <strong>${product.name}</strong><br>
-          ${product.description}<br>
-          Price: $${product.price}<br>
-          <button>Add to Cart</button>
-        `;
-        div.querySelector('button').onclick = () => {
-          cart.push(product);
-          alert('Added to cart!');
-        };
-        productsDiv.appendChild(div);
-      });
-    });
+  const productsDiv = document.getElementById('products');
+  products.forEach(product => {
+    const div = document.createElement('div');
+    div.className = 'product';
+    div.innerHTML = `
+      <img src="${product.image}" alt="${product.name}">
+      <div class="name">${product.name}</div>
+      <div class="desc">${product.description}</div>
+      <div class="price">$${product.price.toFixed(2)}</div>
+      <button>Add to Cart</button>
+    `;
+    div.querySelector('button').onclick = () => {
+      cart.push(product);
+      div.querySelector('button').textContent = 'Added!';
+      div.querySelector('button').disabled = true;
+      setTimeout(() => {
+        div.querySelector('button').textContent = 'Add to Cart';
+        div.querySelector('button').disabled = false;
+      }, 1000);
+    };
+    productsDiv.appendChild(div);
+  });
 }
 
 function cartView() {
-  root.innerHTML = '<h2>Cart</h2><div id="cart-items"></div><button id="place-order">Place Order</button>';
+  root.innerHTML = '<h2>Your Cart</h2><div id="cart-items"></div>';
   const cartItems = document.getElementById('cart-items');
   if (cart.length === 0) {
-    cartItems.textContent = 'Cart is empty.';
-    document.getElementById('place-order').style.display = 'none';
+    cartItems.innerHTML = '<p>Your cart is empty.</p>';
     return;
   }
   cart.forEach((item, idx) => {
     const div = document.createElement('div');
     div.className = 'cart-item';
-    div.textContent = `${item.name} - $${item.price}`;
+    div.innerHTML = `
+      <span class="name">${item.name}</span>
+      <span class="price">$${item.price.toFixed(2)}</span>
+      <button class="btn-remove">Remove</button>
+    `;
+    div.querySelector('.btn-remove').onclick = () => {
+      cart.splice(idx, 1);
+      show(cartView);
+    };
     cartItems.appendChild(div);
   });
-  document.getElementById('place-order').onclick = async () => {
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+  cartItems.innerHTML += `<div style="text-align:right;font-weight:600;margin-top:1em;">Total: $${total.toFixed(2)}</div>`;
+  const orderBtn = document.createElement('button');
+  orderBtn.textContent = 'Place Order';
+  orderBtn.onclick = async () => {
     if (!token) {
       alert('Please login to place an order.');
       return;
     }
-    const res = await fetch('/api/orders/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ items: cart })
-    });
-    if (res.ok) {
-      alert('Order placed!');
-      cart = [];
-      show(ordersView);
-    } else {
-      alert('Order failed.');
+    showLoading();
+    try {
+      const res = await fetch('/api/orders/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ items: cart })
+      });
+      if (res.ok) {
+        cart = [];
+        show(ordersView);
+      } else {
+        show(cartView);
+        cartItems.innerHTML += '<div class="error">Order failed.</div>';
+      }
+    } catch {
+      show(cartView);
+      cartItems.innerHTML += '<div class="error">Network error.</div>';
     }
   };
+  cartItems.appendChild(orderBtn);
 }
 
-function ordersView() {
-  root.innerHTML = '<h2>Order History</h2><div id="orders-list"></div>';
+async function ordersView() {
+  root.innerHTML = '<h2>Your Orders</h2><div id="orders-list"></div>';
   if (!token) {
     root.innerHTML += '<p>Please login to view your orders.</p>';
     return;
   }
-  fetch('/api/orders/orders', {
-    headers: { 'Authorization': `Bearer ${token}` }
-  })
-    .then(res => res.json())
-    .then(orders => {
-      const ordersList = document.getElementById('orders-list');
-      if (!orders.length) {
-        ordersList.textContent = 'No orders found.';
-        return;
-      }
-      orders.forEach(order => {
-        const div = document.createElement('div');
-        div.className = 'order';
-        div.innerHTML = `<strong>Order #${order.id}</strong><br>Items: ${order.items.map(i => i.name).join(', ')}<br>Status: ${order.status}`;
-        ordersList.appendChild(div);
-      });
+  showLoading();
+  try {
+    const res = await fetch('/api/orders/orders', {
+      headers: { 'Authorization': `Bearer ${token}` }
     });
+    const orders = await res.json();
+    root.innerHTML = '<h2>Your Orders</h2><div id="orders-list"></div>';
+    const ordersList = document.getElementById('orders-list');
+    if (!orders.length) {
+      ordersList.textContent = 'No orders found.';
+      return;
+    }
+    orders.forEach(order => {
+      const div = document.createElement('div');
+      div.className = 'order';
+      div.innerHTML = `<strong>Order #${order.id}</strong><br>Items: ${order.items.map(i => i.name).join(', ')}<br>Status: ${order.status}`;
+      ordersList.appendChild(div);
+    });
+  } catch {
+    root.innerHTML += '<div class="error">Failed to load orders.</div>';
+  }
 }
 
 // Navigation
@@ -166,7 +288,16 @@ function setupNav() {
   document.getElementById('nav-catalog').onclick = () => show(catalogView);
   document.getElementById('nav-cart').onclick = () => show(cartView);
   document.getElementById('nav-orders').onclick = () => show(ordersView);
+  navLogout.onclick = () => {
+    clearToken();
+    show(loginView);
+  };
 }
+
+// Loader CSS
+const style = document.createElement('style');
+style.innerHTML = `.loader {border: 6px solid #f3f3f3;border-top: 6px solid #2563eb;border-radius: 50%;width: 40px;height: 40px;animation: spin 1s linear infinite;margin: 2em auto;}@keyframes spin {0% { transform: rotate(0deg);}100% { transform: rotate(360deg);}}`;
+document.head.appendChild(style);
 
 setupNav();
 updateNav();
