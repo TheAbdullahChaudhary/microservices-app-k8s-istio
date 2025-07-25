@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: offers-service
+  namespace: microservice-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: offers-service
+  template:
+    metadata:
+      labels:
+        app: offers-service
+    spec:
+      containers:
+        - name: offers-service
+          image: 932757390465.dkr.ecr.us-east-1.amazonaws.com/offers-service:latest
+          ports:
+            - containerPort: 5004
+          env:
+            - name: PORT
+              value: "5004"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: offers-service
+  namespace: microservice-app
+spec:
+  selector:
+    app: offers-service
+  ports:
+    - protocol: TCP
+      port: 5004
+      targetPort: 5004
+  type: ClusterIP 

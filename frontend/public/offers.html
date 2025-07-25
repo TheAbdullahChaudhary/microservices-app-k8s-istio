@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopEase - Offers</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav-container">
+      <a class="logo" id="logo-link" href="/">
+        <img src="https://img.icons8.com/color/96/000000/shopping-cart-loaded.png" alt="ShopEase Logo"/>
+        <span>ShopEase</span>
+      </a>
+      <nav>
+        <a href="/" id="nav-home">Home</a>
+        <a href="/catalog" id="nav-catalog">Catalog</a>
+        <a href="/cart" id="nav-cart">Cart</a>
+        <a href="/orders" id="nav-orders">Orders</a>
+        <a href="/offers.html" id="nav-offers">Offers</a>
+        <a href="/login" id="nav-login">Login</a>
+        <a href="/register" id="nav-register">Register</a>
+        <span id="nav-user"></span>
+        <a href="/logout" id="nav-logout" class="hidden">Logout</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="container">
+      <h2>Offers</h2>
+      <div id="offers-list" style="display:flex;flex-wrap:wrap;gap:16px;justify-content:center;"></div>
+    </div>
+  </main>
+  <footer>
+    <div class="container">
+      <p>&copy; 2024 ShopEase. All rights reserved.</p>
+    </div>
+  </footer>
+  <script>
+    function renderOffers(offers) {
+      const el = document.getElementById('offers-list');
+      if (!Array.isArray(offers) || offers.length === 0) {
+        el.innerHTML = '<p>No offers available.</p>';
+        return;
+      }
+      let html = '';
+      for (const offer of offers) {
+        html += `
+          <div style="border:1px solid #eee;border-radius:8px;box-shadow:0 2px 8px #0001;width:220px;padding:12px;background:#fff;display:flex;flex-direction:column;align-items:center;">
+            <img src="${offer.image_url}" alt="${offer.name}" style="width:180px;height:120px;object-fit:cover;border-radius:6px 6px 0 0;">
+            <div style="padding:8px 0 0 0;width:100%;text-align:center;">
+              <strong style="font-size:1.1em;">${offer.name}</strong><br>
+              <span style="color:#2a9d8f;font-weight:bold;">$${offer.price}</span><br>
+              <span style="font-size:0.95em;color:#555;">${offer.description || ''}</span>
+            </div>
+          </div>
+        `;
+      }
+      el.innerHTML = html;
+    }
+    function loadOffers() {
+      fetch('/api/offers')
+        .then(res => res.json())
+        .then(renderOffers)
+        .catch(() => {
+          document.getElementById('offers-list').innerHTML = '<p style="color:red">Offers service is DOWN. No offers available.</p>';
+        });
+    }
+    window.addEventListener('DOMContentLoaded', loadOffers);
+  </script>
+</body>
+</html> 

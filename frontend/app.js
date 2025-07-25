@@ -7,10 +7,11 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Backend service URLs (for local dev with port-forward)
-const AUTH_URL = 'http://localhost:5001';
-const CATALOG_URL = 'http://localhost:5002';
-const ORDERS_URL = 'http://localhost:5003';
+// Backend service URLs (for Kubernetes DNS)
+const AUTH_URL = 'http://auth-service:5000';
+const CATALOG_URL = 'http://catalog-service:5000';
+const ORDERS_URL = 'http://orders-service:5000';
+const OFFERS_URL = 'http://offers-service:5004';
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -68,29 +69,9 @@ app.use('/api/orders', async (req, res) => {
   }
 });
 
-// Service status endpoint
-app.get('/api/status', async (req, res) => {
-  const services = {
-    auth: 'http://localhost:5001/healthz',
-    catalog: 'http://localhost:5002/healthz',
-    orders: 'http://localhost:5003/healthz',
-    offers: 'http://localhost:5004/healthz'
-  };
-  const status = {};
-  await Promise.all(Object.entries(services).map(async ([name, url]) => {
-    try {
-      const resp = await fetch(url, { timeout: 2000 });
-      status[name] = resp.ok ? 'UP' : 'DOWN';
-    } catch (e) {
-      status[name] = 'DOWN';
-    }
-  }));
-  res.json(status);
-});
-
 // Proxy offers API
 app.use('/api/offers', async (req, res) => {
-  const url = 'http://localhost:5004' + req.url;
+  const url = OFFERS_URL + req.url;
   const options = {
     method: req.method,
     headers: { ...req.headers, host: undefined },
@@ -103,6 +84,26 @@ app.use('/api/offers', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: 'Offers service unavailable', details: err.message });
   }
+});
+
+// Service status endpoint
+app.get('/api/status', async (req, res) => {
+  const services = {
+    auth: 'http://auth-service:5000/healthz',
+    catalog: 'http://catalog-service:5000/healthz',
+    orders: 'http://orders-service:5000/healthz',
+    offers: 'http://offers-service:5004/healthz'
+  };
+  const status = {};
+  await Promise.all(Object.entries(services).map(async ([name, url]) => {
+    try {
+      const resp = await fetch(url, { timeout: 2000 });
+      status[name] = resp.ok ? 'UP' : 'DOWN';
+    } catch (e) {
+      status[name] = 'DOWN';
+    }
+  }));
+  res.json(status);
 });
 
 // Fallback to index.html for SPA

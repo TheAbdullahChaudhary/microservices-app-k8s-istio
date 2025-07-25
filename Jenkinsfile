@@ -111,7 +111,7 @@ pipeline {
         container('jenkins-agent') {
           dir('.') {
             sh '''
-              DOCKER_BUILDKIT=1 docker build -f services/offers-service/Dockerfile -t $ECR_REPO_OFFERS:latest .
+              DOCKER_BUILDKIT=1 docker build -f services/offers-service/Dockerfile -t $ECR_REPO_OFFERS:latest services/offers-service
               docker tag $ECR_REPO_OFFERS:latest $ECR_REGISTRY/$ECR_REPO_OFFERS:latest
               docker push $ECR_REGISTRY/$ECR_REPO_OFFERS:latest
             '''

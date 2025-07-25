@@ -381,44 +381,79 @@ async function ordersView() {
   }
 }
 
+let lastOffersStatus = 'UP';
+
+function renderServiceStatus(status) {
+  let html = '<h3>Service Status</h3><ul>';
+  for (const [svc, stat] of Object.entries(status)) {
+    html += `<li>${svc}: <span style="color:${stat === 'UP' ? 'green' : 'red'}">${stat}</span></li>`;
+  }
+  html += '</ul>';
+  return html;
+}
+
 function updateServiceStatus() {
   fetch('/api/status')
     .then(res => res.json())
     .then(status => {
-      let html = '<h3>Service Status</h3><ul>';
-      for (const [svc, stat] of Object.entries(status)) {
-        html += `<li>${svc}: <span style="color:${stat === 'UP' ? 'green' : 'red'}">${stat}</span></li>`;
+      // Remove top status if present
+      const topStatus = document.getElementById('service-status');
+      if (topStatus && topStatus.parentElement && topStatus.parentElement.id !== 'footer-status') {
+        topStatus.remove();
       }
-      html += '</ul>';
-      const el = document.getElementById('service-status');
-      if (el) {
-        el.innerHTML = html;
+      // Render status at the bottom
+      let footerStatus = document.getElementById('footer-status');
+      if (!footerStatus) {
+        footerStatus = document.createElement('div');
+        footerStatus.id = 'footer-status';
+        footerStatus.style = 'margin-top:40px;padding:20px 0;text-align:center;background:#f8f8f8;border-top:1px solid #eee;';
+        document.body.appendChild(footerStatus);
       }
+      footerStatus.innerHTML = renderServiceStatus(status);
+      // Update offers section visibility based on offers status
+      lastOffersStatus = status.offers;
+      updateOffers();
     });
 }
 
 function updateOffers() {
+  let el = document.getElementById('offers-section');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'offers-section';
+    const root = document.getElementById('root') || document.body;
+    root.appendChild(el);
+  }
+  if (lastOffersStatus !== 'UP') {
+    el.innerHTML = '<h3>Offers</h3><p style="color:red">Offers service is DOWN. No offers available.</p>';
+    return;
+  }
   fetch('/api/offers')
     .then(res => res.json())
     .then(offers => {
       let html = '<h3>Offers</h3>';
       if (Array.isArray(offers) && offers.length > 0) {
-        html += '<ul>';
+        html += '<div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:center;">';
         for (const offer of offers) {
-          html += `<li><strong>${offer.name}</strong> - $${offer.price} <em>${offer.description || ''}</em></li>`;
+          html += `
+            <div style="border:1px solid #eee;border-radius:8px;box-shadow:0 2px 8px #0001;width:220px;padding:12px;background:#fff;display:flex;flex-direction:column;align-items:center;">
+              <img src="${offer.image_url}" alt="${offer.name}" style="width:180px;height:120px;object-fit:cover;border-radius:6px 6px 0 0;">
+              <div style="padding:8px 0 0 0;width:100%;text-align:center;">
+                <strong style="font-size:1.1em;">${offer.name}</strong><br>
+                <span style="color:#2a9d8f;font-weight:bold;">$${offer.price}</span><br>
+                <span style="font-size:0.95em;color:#555;">${offer.description || ''}</span>
+              </div>
+            </div>
+          `;
         }
-        html += '</ul>';
+        html += '</div>';
       } else {
         html += '<p>No offers available.</p>';
       }
-      let el = document.getElementById('offers-section');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'offers-section';
-        const root = document.getElementById('root') || document.body;
-        root.appendChild(el);
-      }
       el.innerHTML = html;
+    })
+    .catch(() => {
+      el.innerHTML = '<h3>Offers</h3><p style="color:red">Offers service is DOWN. No offers available.</p>';
     });
 }
 
@@ -480,14 +515,11 @@ updateNav(navHome);
 handleHashChange();
 
 window.addEventListener('DOMContentLoaded', () => {
-  if (!document.getElementById('service-status')) {
-    const statusDiv = document.createElement('div');
-    statusDiv.id = 'service-status';
-    const root = document.getElementById('root') || document.body;
-    root.prepend(statusDiv);
+  // Remove any top status on load
+  const topStatus = document.getElementById('service-status');
+  if (topStatus && topStatus.parentElement && topStatus.parentElement.id !== 'footer-status') {
+    topStatus.remove();
   }
   updateServiceStatus();
   setInterval(updateServiceStatus, 10000);
-  updateOffers();
-  setInterval(updateOffers, 10000);
 }); 
