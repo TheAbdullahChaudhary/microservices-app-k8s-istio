@@ -381,6 +381,47 @@ async function ordersView() {
   }
 }
 
+function updateServiceStatus() {
+  fetch('/api/status')
+    .then(res => res.json())
+    .then(status => {
+      let html = '<h3>Service Status</h3><ul>';
+      for (const [svc, stat] of Object.entries(status)) {
+        html += `<li>${svc}: <span style="color:${stat === 'UP' ? 'green' : 'red'}">${stat}</span></li>`;
+      }
+      html += '</ul>';
+      const el = document.getElementById('service-status');
+      if (el) {
+        el.innerHTML = html;
+      }
+    });
+}
+
+function updateOffers() {
+  fetch('/api/offers')
+    .then(res => res.json())
+    .then(offers => {
+      let html = '<h3>Offers</h3>';
+      if (Array.isArray(offers) && offers.length > 0) {
+        html += '<ul>';
+        for (const offer of offers) {
+          html += `<li><strong>${offer.name}</strong> - $${offer.price} <em>${offer.description || ''}</em></li>`;
+        }
+        html += '</ul>';
+      } else {
+        html += '<p>No offers available.</p>';
+      }
+      let el = document.getElementById('offers-section');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'offers-section';
+        const root = document.getElementById('root') || document.body;
+        root.appendChild(el);
+      }
+      el.innerHTML = html;
+    });
+}
+
 // Navigation
 function setupNav() {
   // Use event delegation for nav menu
@@ -436,4 +477,17 @@ document.head.appendChild(style);
 setupNav();
 window.addEventListener('hashchange', handleHashChange);
 updateNav(navHome);
-handleHashChange(); 
+handleHashChange();
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (!document.getElementById('service-status')) {
+    const statusDiv = document.createElement('div');
+    statusDiv.id = 'service-status';
+    const root = document.getElementById('root') || document.body;
+    root.prepend(statusDiv);
+  }
+  updateServiceStatus();
+  setInterval(updateServiceStatus, 10000);
+  updateOffers();
+  setInterval(updateOffers, 10000);
+}); 

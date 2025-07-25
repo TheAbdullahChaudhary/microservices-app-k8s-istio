@@ -68,6 +68,43 @@ app.use('/api/orders', async (req, res) => {
   }
 });
 
+// Service status endpoint
+app.get('/api/status', async (req, res) => {
+  const services = {
+    auth: 'http://localhost:5001/healthz',
+    catalog: 'http://localhost:5002/healthz',
+    orders: 'http://localhost:5003/healthz',
+    offers: 'http://localhost:5004/healthz'
+  };
+  const status = {};
+  await Promise.all(Object.entries(services).map(async ([name, url]) => {
+    try {
+      const resp = await fetch(url, { timeout: 2000 });
+      status[name] = resp.ok ? 'UP' : 'DOWN';
+    } catch (e) {
+      status[name] = 'DOWN';
+    }
+  }));
+  res.json(status);
+});
+
+// Proxy offers API
+app.use('/api/offers', async (req, res) => {
+  const url = 'http://localhost:5004' + req.url;
+  const options = {
+    method: req.method,
+    headers: { ...req.headers, host: undefined },
+    body: ['POST', 'PUT', 'PATCH'].includes(req.method) ? JSON.stringify(req.body) : undefined,
+  };
+  try {
+    const response = await fetch(url, options);
+    const data = await response.text();
+    res.status(response.status).send(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Offers service unavailable', details: err.message });
+  }
+});
+
 // Fallback to index.html for SPA
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

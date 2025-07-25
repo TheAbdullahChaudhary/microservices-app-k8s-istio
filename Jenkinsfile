@@ -16,6 +16,7 @@ pipeline {
     ECR_REPO_AUTH = 'auth-service'
     ECR_REPO_CATALOG = 'catalog-service'
     ECR_REPO_ORDERS = 'orders-service'
+    ECR_REPO_OFFERS = 'offers-service'
 
     KUBECONFIG_CREDENTIALS_ID = 'kubeconfig-credentials-id'
 
@@ -105,6 +106,20 @@ pipeline {
       }
     }
 
+    stage('Build & Push Offers Service') {
+      steps {
+        container('jenkins-agent') {
+          dir('.') {
+            sh '''
+              DOCKER_BUILDKIT=1 docker build -f services/offers-service/Dockerfile -t $ECR_REPO_OFFERS:latest .
+              docker tag $ECR_REPO_OFFERS:latest $ECR_REGISTRY/$ECR_REPO_OFFERS:latest
+              docker push $ECR_REGISTRY/$ECR_REPO_OFFERS:latest
+            '''
+          }
+        }
+      }
+    }
+
     stage('Deploy to EKS') {
       steps {
         container('jenkins-agent') {
@@ -125,6 +140,7 @@ pipeline {
               kubectl rollout restart deployment/auth-service -n microservice-app
               kubectl rollout restart deployment/catalog-service -n microservice-app
               kubectl rollout restart deployment/orders-service -n microservice-app
+              kubectl rollout restart deployment/offers-service -n microservice-app
             '''
           }
         }
@@ -141,10 +157,12 @@ pipeline {
             docker rmi $ECR_REGISTRY/$ECR_REPO_AUTH:latest || true
             docker rmi $ECR_REGISTRY/$ECR_REPO_CATALOG:latest || true
             docker rmi $ECR_REGISTRY/$ECR_REPO_ORDERS:latest || true
+            docker rmi $ECR_REGISTRY/$ECR_REPO_OFFERS:latest || true
             docker rmi $ECR_REPO_FRONTEND:latest || true
             docker rmi $ECR_REPO_AUTH:latest || true
             docker rmi $ECR_REPO_CATALOG:latest || true
             docker rmi $ECR_REPO_ORDERS:latest || true
+            docker rmi $ECR_REPO_OFFERS:latest || true
           else
             echo "Docker is not available, skipping image cleanup."
           fi
