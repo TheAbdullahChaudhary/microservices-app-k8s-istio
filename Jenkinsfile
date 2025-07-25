@@ -19,9 +19,9 @@ pipeline {
 
     KUBECONFIG_CREDENTIALS_ID = 'kubeconfig-credentials-id'
 
-    SLACK_CHANNEL = '#tfp-deployments'
-    SLACK_WEBHOOK_URL = 'https://hooks.slack.com/services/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'
-    SLACK_CREDENTIAL_ID = 'qnJQesjaVEtN1THhShxGdZEu'
+    // SLACK_CHANNEL = '#tfp-deployments'
+    // SLACK_WEBHOOK_URL = 'https://hooks.slack.com/services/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'
+    // SLACK_CREDENTIAL_ID = 'qnJQesjaVEtN1THhShxGdZEu'
   }
 
   stages {
