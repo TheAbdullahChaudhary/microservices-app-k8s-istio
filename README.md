@@ -103,8 +103,3 @@ kubectl port-forward deployment/frontend 3000:3000 -n microservice-app
 ## Demo Data
 - The frontend uses Unsplash images and demo products if the backend is unavailable.
 - All navigation is SPA-style and works with or without backend services.
-
----
-
-## License
-MIT (or your preferred license)
