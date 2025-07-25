@@ -16,6 +16,7 @@ spec:
       containers:
         - name: auth-service
           image: 932757390465.dkr.ecr.us-east-1.amazonaws.com/auth-service:latest
+          # Always pull the latest image for every deployment
           imagePullPolicy: Always
           ports:
             - containerPort: 5000
