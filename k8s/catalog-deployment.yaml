@@ -16,6 +16,7 @@ spec:
       containers:
         - name: catalog-service
           image: 932757390465.dkr.ecr.us-east-1.amazonaws.com/catalog-service:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 5000
 ---
