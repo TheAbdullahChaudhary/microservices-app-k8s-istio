@@ -4,7 +4,7 @@ metadata:
   name: catalog-service
   namespace: microservice-app
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: catalog-service
