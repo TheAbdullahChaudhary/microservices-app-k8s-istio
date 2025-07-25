@@ -1,25 +1,26 @@
-apiVersion: apps/v1
-kind: Deployment
+# Deployment for the Frontend Service
+apiVersion: apps/v1  # Specifies the API version for the deployment
+kind: Deployment     # Declares this resource as a Deployment
 metadata:
-  name: frontend
-  namespace: microservice-app
+  name: frontend  # Name of the deployment
+  namespace: microservice-app  # Namespace where the deployment will be created
 spec:
-  replicas: 1
+  replicas: 1  # Number of pod replicas
   selector:
     matchLabels:
-      app: frontend
+      app: frontend  # Label selector for pods
   template:
     metadata:
       labels:
-        app: frontend
+        app: frontend  # Pod label
     spec:
       containers:
-        - name: frontend
-          image: 932757390465.dkr.ecr.us-east-1.amazonaws.com/frontend:latest
+        - name: frontend  # Name of the container
+          image: 932757390465.dkr.ecr.us-east-1.amazonaws.com/frontend:latest  # Docker image for the service
           # Always pull the latest image for every deployment
           imagePullPolicy: Always
           ports:
-            - containerPort: 3000
+            - containerPort: 3000  # Port the container exposes
 ---
 apiVersion: v1
 kind: Service

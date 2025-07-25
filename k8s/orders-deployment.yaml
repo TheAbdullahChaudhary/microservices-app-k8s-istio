@@ -1,25 +1,26 @@
-apiVersion: apps/v1
-kind: Deployment
+# Deployment for the Orders Service
+apiVersion: apps/v1  # Specifies the API version for the deployment
+kind: Deployment     # Declares this resource as a Deployment
 metadata:
-  name: orders-service
-  namespace: microservice-app
+  name: orders-service  # Name of the deployment
+  namespace: microservice-app  # Namespace where the deployment will be created
 spec:
-  replicas: 1
+  replicas: 1  # Number of pod replicas
   selector:
     matchLabels:
-      app: orders-service
+      app: orders-service  # Label selector for pods
   template:
     metadata:
       labels:
-        app: orders-service
+        app: orders-service  # Pod label
     spec:
       containers:
-        - name: orders-service
-          image: 932757390465.dkr.ecr.us-east-1.amazonaws.com/orders-service:latest
+        - name: orders-service  # Name of the container
+          image: 932757390465.dkr.ecr.us-east-1.amazonaws.com/orders-service:latest  # Docker image for the service
           # Always pull the latest image for every deployment
           imagePullPolicy: Always
           ports:
-            - containerPort: 5000
+            - containerPort: 5000  # Port the container exposes
 ---
 apiVersion: v1
 kind: Service
