@@ -1,0 +1,180 @@
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+metadata:
+  name: custom-istio-install
+spec:
+  profile: demo  # Use demo profile as base for monitoring features
+
+  # Mesh-wide configuration
+  meshConfig:
+    # Enable access logging to stdout
+    accessLogFile: /dev/stdout
+    # Configure tracing providers
+    extensionProviders:
+    - name: otel
+      envoyOtelAls:
+        service: opentelemetry-collector.istio-system.svc.cluster.local
+        port: 4317
+    - name: skywalking
+      skywalking:
+        service: tracing.istio-system.svc.cluster.local
+        port: 11800
+
+  components:
+    # istiod configuration (Control Plane)
+    pilot:
+      enabled: true
+      k8s:
+        # Pod resources for istiod
+        resources:
+          requests:
+            cpu: 500m        # Recommended for ~400 services
+            memory: 2048Mi   # Recommended for ~300 pods
+          limits:
+            cpu: 1000m      # Maximum CPU for istiod
+            memory: 4096Mi   # Maximum memory for istiod
+        
+        # Auto-scaling for istiod
+        hpaSpec:
+          minReplicas: 1    # Always have one istiod
+          maxReplicas: 5    # Scale up to 5 when needed
+          metrics:
+          - type: Resource
+            resource:
+              name: cpu
+              target:
+                type: Utilization
+                averageUtilization: 80  # Scale when CPU hits 80%
+        
+        # Environment variables for istiod
+        env:
+          - name: PILOT_TRACE_SAMPLING
+            value: "100"  # Sample 100% of traces
+
+    # Ingress Gateway configuration
+    ingressGateways:
+    - name: istio-ingressgateway
+      enabled: true
+      label:                              # Add labels section
+        app: istio-ingressgateway
+        istio: ingressgateway  
+      k8s:
+        # Pod resources for ingress gateway
+        resources:
+          requests:
+            cpu: 100m       # Minimum CPU needed
+            memory: 128Mi   # Minimum memory needed
+          limits:
+            cpu: 2000m     # Maximum CPU allowed
+            memory: 1024Mi # Maximum memory allowed
+        
+        # Auto-scaling for ingress gateway
+        hpaSpec:
+          minReplicas: 1
+          maxReplicas: 5
+          metrics:
+          - type: Resource
+            resource:
+              name: cpu
+              target:
+                type: Utilizationa
+                averageUtilization: 80
+
+        # Service configuration for ingress gateway
+        service:
+          type: LoadBalancer  # Creates AWS ALB
+          ports:
+          # Health check port (must be first for AWS)
+          - port: 15021
+            targetPort: 15021
+            name: status-port
+          # Main HTTP/HTTPS ports
+          - port: 80
+            targetPort: 8080
+            name: http2
+          - port: 443
+            targetPort: 8443
+            name: https
+          # Monitoring ports
+          - port: 15090
+            targetPort: 15090
+            name: http-monitoring
+          # TCP and TLS ports
+          - port: 31400
+            targetPort: 31400
+            name: tcp
+          - port: 15443
+            targetPort: 15443
+            name: tls
+
+    # Egress Gateway configuration
+    egressGateways:
+    - name: istio-egressgateway
+      enabled: true
+      k8s:
+        # Pod resources for egress gateway
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 2000m
+            memory: 1024Mi
+        
+        # Auto-scaling for egress gateway
+        hpaSpec:
+          minReplicas: 1
+          maxReplicas: 5
+          metrics:
+          - type: Resource
+            resource:
+              name: cpu
+              target:
+                type: Utilization
+                averageUtilization: 80
+
+  # Global values configuration
+  values:
+    global:
+      # Proxy configuration
+      proxy:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 2000m
+            memory: 1024Mi
+      
+      # Enable monitoring
+      monitoring:
+        enabled: true
+      
+      # Configure tracing
+      tracer:
+        zipkin:
+          address: zipkin.istio-system:9411
+        sampling: 100.0
+
+    # Enable Prometheus metrics
+    prometheus:
+      enabled: true
+      scrapeInterval: 15s
+
+    # Enable Grafana dashboards
+    grafana:
+      enabled: true
+      accessMode: ReadOnly
+
+    # Enable Kiali dashboard
+    kiali:
+      enabled: true
+      dashboard:
+        auth:
+          strategy: anonymous
+        viewOnlyMode: false
+
+    # Enable Jaeger tracing
+    tracing:
+      enabled: true
+      provider: jaeger

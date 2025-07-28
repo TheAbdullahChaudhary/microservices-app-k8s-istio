@@ -1,0 +1,108 @@
+Great question! Here’s why hosts/domains are used in the Gateway and how they relate to the VirtualService:
+
+---
+
+## **1. Why Use `hosts` in the Gateway?**
+
+- The `hosts` field in the Gateway **defines which domains the Gateway will accept traffic for** on the specified port.
+- It acts as a filter at the edge: only requests with a `Host` header matching one of these values will be processed by this Gateway.
+- This is important for security and multi-tenancy (e.g., if you want to expose multiple domains or subdomains through the same IngressGateway).
+
+**Example:**
+```yaml
+servers:
+- port:
+    number: 80
+    protocol: HTTP
+  hosts:
+  - "ecom.tokyoflavours.com"
+  - "*.tokyoflavours.com"
+  - "*"
+```
+- Only requests for these domains will be accepted on port 80.
+
+---
+
+## **2. Why (and How) to Use `hosts` in VirtualService?**
+
+- The `hosts` field in the VirtualService **defines which hostnames this routing rule applies to**.
+- It is used for matching and routing, not for filtering at the edge.
+- In your example, you used `hosts: ["*"]` in the VirtualService, which means "apply these rules to any host that the Gateway accepted."
+
+**Example:**
+```yaml
+spec:
+  hosts:
+  - "*"
+  gateways:
+  - microservices-gateway
+  http:
+  - match:
+    - uri:
+        prefix: "/"
+    route:
+    - destination:
+        host: frontend
+        port:
+          number: 3000
+```
+- This means: "For any host that the Gateway accepted, route all traffic to the frontend service."
+
+---
+
+## **3. How They Work Together**
+
+- **Gateway `hosts`:**  
+  - Controls which domains are allowed into the mesh at the network edge.
+  - If a request’s `Host` header doesn’t match, it’s dropped at the Gateway.
+
+- **VirtualService `hosts`:**  
+  - Controls which routing rules apply to which hosts (after the Gateway has accepted the request).
+  - If you want to route different domains to different services, you can specify more specific hosts here.
+
+---
+
+## **4. When to Use Specific Hosts in VirtualService**
+
+- If you want to route different domains to different services, you can specify them in the VirtualService:
+```yaml
+spec:
+  hosts:
+  - "ecom.tokyoflavours.com"
+  gateways:
+  - microservices-gateway
+  http:
+  - match:
+    - uri:
+        prefix: "/"
+    route:
+    - destination:
+        host: frontend
+        port:
+          number: 3000
+```
+- This rule will only apply to requests for `ecom.tokyoflavours.com` that were accepted by the Gateway.
+
+---
+
+## **5. Summary Table**
+
+| Location         | Purpose                                 | Example Value                |
+|------------------|-----------------------------------------|------------------------------|
+| Gateway `hosts`  | Accept traffic for these domains        | `"ecom.tokyoflavours.com"`   |
+| VirtualService `hosts` | Apply routing rules for these domains | `"*"` or `"ecom.tokyoflavours.com"` |
+
+---
+
+## **6. Best Practice**
+
+- **Gateway `hosts`:**  
+  - Use to control what enters your mesh.
+- **VirtualService `hosts`:**  
+  - Use to control how traffic is routed once inside the mesh.
+
+---
+
+**In your setup, using `"*"` in the VirtualService is fine if you want all accepted traffic to follow the same routing rules. If you want different rules for different domains, specify them explicitly in the VirtualService.**
+
+Would you like an example of routing different domains to different services?
